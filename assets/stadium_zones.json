@@ -1,0 +1,107 @@
+{
+  "field": {
+    "name_ar": "أرضية الملعب",
+    "capacity": 0,
+    "type": "field"
+  },
+  "stand_north": {
+    "name_ar": "المدرج الشمالي",
+    "capacity": 15000,
+    "type": "stand"
+  },
+  "stand_south": {
+    "name_ar": "المدرج الجنوبي",
+    "capacity": 15000,
+    "type": "stand"
+  },
+  "stand_east": {
+    "name_ar": "المدرج الشرقي",
+    "capacity": 10000,
+    "type": "stand"
+  },
+  "stand_west": {
+    "name_ar": "المدرج الغربي",
+    "capacity": 10000,
+    "type": "stand"
+  },
+  "zone_vip_east": {
+    "name_ar": "VIP الشرق",
+    "capacity": 2400,
+    "type": "vip"
+  },
+  "zone_vip_west": {
+    "name_ar": "VIP الغرب",
+    "capacity": 2400,
+    "type": "vip"
+  },
+  "zone_corporate_north": {
+    "name_ar": "كورب الشمال",
+    "capacity": 1200,
+    "type": "corporate"
+  },
+  "zone_corporate_south": {
+    "name_ar": "كورب الجنوب",
+    "capacity": 1200,
+    "type": "corporate"
+  },
+  "roof_north": {
+    "name_ar": "سقف شمال",
+    "capacity": 0,
+    "type": "structure"
+  },
+  "roof_south": {
+    "name_ar": "سقف جنوب",
+    "capacity": 0,
+    "type": "structure"
+  },
+  "roof_east": {
+    "name_ar": "سقف شرق",
+    "capacity": 0,
+    "type": "structure"
+  },
+  "roof_west": {
+    "name_ar": "سقف غرب",
+    "capacity": 0,
+    "type": "structure"
+  },
+  "scoreboard_north": {
+    "name_ar": "شاشة شمال",
+    "capacity": 0,
+    "type": "screen"
+  },
+  "scoreboard_south": {
+    "name_ar": "شاشة جنوب",
+    "capacity": 0,
+    "type": "screen"
+  },
+  "parking_east": {
+    "name_ar": "موقف شرقي",
+    "capacity": 500,
+    "type": "parking"
+  },
+  "parking_west": {
+    "name_ar": "موقف غربي",
+    "capacity": 500,
+    "type": "parking"
+  },
+  "entrance_north": {
+    "name_ar": "مدخل شمالي",
+    "capacity": 0,
+    "type": "entrance"
+  },
+  "entrance_south": {
+    "name_ar": "مدخل جنوبي",
+    "capacity": 0,
+    "type": "entrance"
+  },
+  "entrance_east": {
+    "name_ar": "مدخل شرقي",
+    "capacity": 0,
+    "type": "entrance"
+  },
+  "entrance_west": {
+    "name_ar": "مدخل غربي",
+    "capacity": 0,
+    "type": "entrance"
+  }
+}

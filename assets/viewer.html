@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no" />
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box
+    }
+
+    body {
+      background: #0A0A14;
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh
+    }
+
+    canvas {
+      display: block
+    }
+
+    #ld {
+      position: fixed;
+      inset: 0;
+      background: #0A0A14;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 99;
+      transition: opacity .4s
+    }
+
+    #ld.off {
+      opacity: 0;
+      pointer-events: none
+    }
+
+    .sp {
+      width: 36px;
+      height: 36px;
+      border: 3px solid rgba(255, 255, 255, .1);
+      border-top-color: #5DCAA5;
+      border-radius: 50%;
+      animation: sp .8s linear infinite;
+      margin-bottom: 14px
+    }
+
+    @keyframes sp {
+      to {
+        transform: rotate(360deg)
+      }
+    }
+
+    #lp {
+      color: rgba(255, 255, 255, .6);
+      font: 14px Arial, sans-serif
+    }
+
+    #lb {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0, 0, 0, .6);
+      color: #fff;
+      font: 13px Arial, sans-serif;
+      padding: 6px 16px;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, .15);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity .2s;
+      white-space: nowrap
+    }
+
+    #lb.on {
+      opacity: 1
+    }
+  </style>
+</head>
+
+<body>
+  <div id="ld">
+    <div class="sp"></div>
+    <p id="lp">Loading...</p>
+  </div>
+  <div id="lb"></div>
+
+  <script src="three/three.min.js"></script>
+  <script src="three/OrbitControls.js"></script>
+  <script src="three/GLTFLoader.js"></script>
+
+  <script>
+    function post(ch, msg) {
+      try { if (window[ch]) window[ch].postMessage(String(msg)); } catch (e) { }
+    }
+
+    // ── Renderer ──────────────────────────────────────────────────────────────
+    var renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    document.body.appendChild(renderer.domElement);
+
+    // ── Scene & Camera ────────────────────────────────────────────────────────
+    var scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0A0A14);
+
+    var camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.01, 2000);
+    camera.position.set(8, 6, 8);
+
+    var controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.minDistance = 1;
+    controls.maxDistance = 50;
+
+    // ── Lights ────────────────────────────────────────────────────────────────
+    scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+    var dl = new THREE.DirectionalLight(0xffffff, 1);
+    dl.position.set(5, 10, 5);
+    scene.add(dl);
+
+    // ── Picking ───────────────────────────────────────────────────────────────
+    var rc = new THREE.Raycaster();
+    var ptr = new THREE.Vector2();
+    var meshes = [];
+    var origMats = new Map();
+    var hov = null;
+
+    var hlMat = new THREE.MeshStandardMaterial({
+      color: 0x5DCAA5, emissive: 0x5DCAA5,
+      emissiveIntensity: 0.4, transparent: true, opacity: 0.85
+    });
+
+    function doHL(m) {
+      if (hov === m) return;
+      clearHL();
+      if (!m) return;
+      hov = m;
+      origMats.set(m, m.material);
+      m.material = hlMat.clone();
+      var lb = document.getElementById('lb');
+      lb.textContent = m.name;
+      lb.classList.add('on');
+    }
+
+    function clearHL() {
+      if (!hov) return;
+      var o = origMats.get(hov);
+      if (o) hov.material = o;
+      origMats.delete(hov);
+      hov = null;
+      document.getElementById('lb').classList.remove('on');
+    }
+
+    function setPtr(cx, cy) {
+      ptr.x = (cx / window.innerWidth) * 2 - 1;
+      ptr.y = -(cy / window.innerHeight) * 2 + 1;
+    }
+
+    function doPick() {
+      rc.setFromCamera(ptr, camera);
+      var h = rc.intersectObjects(meshes, false);
+      return h.length ? h[0].object : null;
+    }
+
+    renderer.domElement.addEventListener('mousemove', function (e) {
+      setPtr(e.clientX, e.clientY); doHL(doPick());
+    });
+
+    renderer.domElement.addEventListener('click', function (e) {
+      setPtr(e.clientX, e.clientY);
+      var h = doPick();
+      if (h) { post('DebugLog', '✅ ' + h.name); post('MeshTapped', h.name); }
+    });
+
+    var tm = false;
+    renderer.domElement.addEventListener('touchstart', function () { tm = false; }, { passive: true });
+    renderer.domElement.addEventListener('touchmove', function () { tm = true; }, { passive: true });
+    renderer.domElement.addEventListener('touchend', function (e) {
+      if (tm) return;
+      var t = e.changedTouches[0];
+      setPtr(t.clientX, t.clientY);
+      var h = doPick();
+      if (h) { post('DebugLog', '✅ ' + h.name); post('MeshTapped', h.name); }
+    }, { passive: true });
+
+    window.addEventListener('resize', function () {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // ── GLB loader (called from Flutter) ──────────────────────────────────────
+    window.loadGLBFromBase64 = function (b64) {
+      post('DebugLog', 'Parsing GLB...');
+      try {
+        var bin = atob(b64);
+        var buf = new ArrayBuffer(bin.length);
+        var u8 = new Uint8Array(buf);
+        for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+
+        new THREE.GLTFLoader().parse(buf, '', function (gltf) {
+          var model = gltf.scene;
+
+          // ── compute bounding box BEFORE adding to scene ────────────────────
+          var box = new THREE.Box3().setFromObject(model);
+          var cx = (box.min.x + box.max.x) / 2;
+          var cy = (box.min.y + box.max.y) / 2;
+          var cz = (box.min.z + box.max.z) / 2;
+
+          // ── put model inside a Group, then offset the GROUP's position ─────
+          // ده بيتجنب مشكلة الـ position read-only على gltf.scene
+          var holder = new THREE.Group();
+          holder.add(model);
+          holder.position.x = -cx;
+          holder.position.y = -cy;
+          holder.position.z = -cz;
+          scene.add(holder);
+
+          // ── collect meshes for raycasting ───────────────────────────────────
+          holder.traverse(function (o) {
+            if (o.isMesh && o.name) {
+              meshes.push(o);
+            }
+          });
+
+          controls.target.set(0, 0, 0);
+          controls.update();
+
+          var ld = document.getElementById('ld');
+          ld.classList.add('off');
+          setTimeout(function () { ld.style.display = 'none'; }, 500);
+
+          var names = meshes.map(function (m) { return m.name; });
+          post('DebugLog', '✅ Loaded ' + meshes.length + ' meshes: ' + names.join(', '));
+        }, function (err) {
+          post('DebugLog', '❌ Parse error: ' + err);
+        });
+      } catch (e) {
+        post('DebugLog', '❌ Base64 error: ' + e);
+      }
+    };
+
+    // ── Render loop ───────────────────────────────────────────────────────────
+    (function loop() {
+      requestAnimationFrame(loop);
+      controls.update();
+      renderer.render(scene, camera);
+    })();
+
+    post('DebugLog', '🌐 Viewer ready');
+  </script>
+</body>
+
+</html>

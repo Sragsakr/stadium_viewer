@@ -1,0 +1,24 @@
+lib/
+├── core/
+│   ├── error/failures.dart
+│   └── usecases/usecase.dart
+├── features/
+│   └── stadium/
+│       ├── domain/
+│       │   ├── entities/zone_entity.dart
+│       │   ├── repositories/stadium_repository.dart
+│       │   └── usecases/get_zones.dart
+│       ├── data/
+│       │   ├── models/zone_model.dart
+│       │   ├── datasources/stadium_local_datasource.dart
+│       │   └── repositories/stadium_repository_impl.dart
+│       └── presentation/
+│           ├── bloc/stadium_bloc.dart
+│           ├── bloc/stadium_event.dart
+│           ├── bloc/stadium_state.dart
+│           ├── pages/stadium_page.dart
+│           └── widgets/
+│               ├── zone_info_panel.dart
+│               └── stadium_viewer_widget.dart
+├── injection_container.dart
+└── main.dart
