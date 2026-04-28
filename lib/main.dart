@@ -39,7 +39,7 @@ class ViewerApp extends StatelessWidget {
       ),
       home: const Model3DPage(
         title: 'Stadium Viewer',
-        modelAsset: 'assets/stadium_demo.glb',
+        modelAsset: 'assets/stadium.glb',
         dataAsset: 'assets/stadium_zones.json',
       ),
     );

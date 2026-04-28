@@ -16,10 +16,10 @@ class Model3DViewerWidget extends StatefulWidget {
   });
 
   @override
-  State<Model3DViewerWidget> createState() => _Model3DViewerWidgetState();
+  State<Model3DViewerWidget> createState() => Model3DViewerWidgetState();
 }
 
-class _Model3DViewerWidgetState extends State<Model3DViewerWidget> {
+class Model3DViewerWidgetState extends State<Model3DViewerWidget> {
   WebViewController? _ctrl;
   bool _ready = false;
 
@@ -96,6 +96,11 @@ class _Model3DViewerWidgetState extends State<Model3DViewerWidget> {
     } catch (e) {
       debugPrint('❌ inject error: $e');
     }
+  }
+
+  Future<void> focusOnZone(String meshName) async {
+    final safeName = meshName.replaceAll(r'\', r'\\').replaceAll('"', r'\"');
+    await _ctrl?.runJavaScript('window.focusOnMesh("$safeName");');
   }
 
   @override

@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter/services.dart';
 
 import '../../data/datasources/items_local_datasource.dart';
 import '../../data/repositories/items_repository_impl.dart';
@@ -36,19 +39,75 @@ class Model3DPage extends StatelessWidget {
       child: _Model3DScaffold(
         title: title,
         modelAsset: modelAsset,
+        dataAsset: dataAsset,
       ),
     );
   }
 }
 
-class _Model3DScaffold extends StatelessWidget {
+class _Model3DScaffold extends StatefulWidget {
   final String title;
   final String modelAsset;
+  final String dataAsset;
 
   const _Model3DScaffold({
     required this.title,
     required this.modelAsset,
+    required this.dataAsset,
   });
+
+  @override
+  State<_Model3DScaffold> createState() => _Model3DScaffoldState();
+}
+
+class _Model3DScaffoldState extends State<_Model3DScaffold> {
+  final GlobalKey<Model3DViewerWidgetState> _viewerKey = GlobalKey<Model3DViewerWidgetState>();
+  bool _showList = false;
+  List<Map<String, String>> _zones = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadZones();
+  }
+
+  Future<void> _loadZones() async {
+    try {
+      final str = await rootBundle.loadString(widget.dataAsset);
+      final json = jsonDecode(str) as Map<String, dynamic>;
+      final zones = json.entries.map((entry) {
+        final value = entry.value as Map<String, dynamic>;
+        final type = value['type']?.toString() ?? '';
+        return <String, String>{
+          'key': entry.key,
+          'name': value['name_ar']?.toString() ?? entry.key,
+          'icon': _iconForType(type),
+        };
+      }).toList();
+      if (!mounted) return;
+      setState(() => _zones = zones);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _zones = const []);
+    }
+  }
+
+  String _iconForType(String type) {
+    switch (type) {
+      case 'vip':
+        return '⭐';
+      case 'corporate':
+        return '💼';
+      case 'parking':
+        return '🅿️';
+      case 'entrance':
+        return '🚪';
+      case 'field':
+        return '⚽';
+      default:
+        return '🏟️';
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -83,12 +142,25 @@ class _Model3DScaffold extends StatelessWidget {
             ItemsReady(:final selectedItem) => Stack(
                 children: [
                   Model3DViewerWidget(
-                    modelAsset: modelAsset,
+                    key: _viewerKey,
+                    modelAsset: widget.modelAsset,
                     onMeshSelected: (meshName) {
                       context.read<ItemsBloc>().add(ItemTapped(meshName));
                     },
                   ),
-                  _TopBar(title: title),
+                  _TopBar(
+                    title: widget.title,
+                    showList: _showList,
+                    onToggleList: () => setState(() => _showList = !_showList),
+                  ),
+                  _ZonesPanel(
+                    showList: _showList,
+                    zones: _zones,
+                    onSelect: (zoneKey) {
+                      _viewerKey.currentState?.focusOnZone(zoneKey);
+                      setState(() => _showList = false);
+                    },
+                  ),
                   if (selectedItem != null)
                     InfoPanel(
                       itemKey: selectedItem.key,
@@ -108,7 +180,14 @@ class _Model3DScaffold extends StatelessWidget {
 
 class _TopBar extends StatelessWidget {
   final String title;
-  const _TopBar({required this.title});
+  final bool showList;
+  final VoidCallback onToggleList;
+
+  const _TopBar({
+    required this.title,
+    required this.showList,
+    required this.onToggleList,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -138,6 +217,83 @@ class _TopBar extends StatelessWidget {
                     ),
                   ),
                 ],
+              ),
+            ),
+            const Spacer(),
+            FloatingActionButton.small(
+              heroTag: 'zones_toggle',
+              backgroundColor: Colors.black87,
+              onPressed: onToggleList,
+              child: Icon(
+                showList ? Icons.close : Icons.list,
+                color: Colors.white,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ZonesPanel extends StatelessWidget {
+  final bool showList;
+  final List<Map<String, String>> zones;
+  final void Function(String zoneKey) onSelect;
+
+  const _ZonesPanel({
+    required this.showList,
+    required this.zones,
+    required this.onSelect,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedPositioned(
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeInOut,
+      top: 96,
+      bottom: 20,
+      right: showList ? 12 : -280,
+      child: Container(
+        width: 260,
+        decoration: BoxDecoration(
+          color: Colors.black.withValues(alpha: 0.72),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.white12),
+        ),
+        child: Column(
+          children: [
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: const BoxDecoration(
+                border: Border(bottom: BorderSide(color: Colors.white12)),
+              ),
+              child: const Text(
+                '🏟️ مناطق الاستاد',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            Expanded(
+              child: ListView.builder(
+                itemCount: zones.length,
+                itemBuilder: (context, index) {
+                  final zone = zones[index];
+                  final key = zone['key'] ?? '';
+                  return ListTile(
+                    dense: true,
+                    title: Text(
+                      '${zone['icon'] ?? '🏟️'} ${zone['name'] ?? key}',
+                      style: const TextStyle(color: Colors.white),
+                    ),
+                    onTap: key.isEmpty ? null : () => onSelect(key),
+                  );
+                },
               ),
             ),
           ],
