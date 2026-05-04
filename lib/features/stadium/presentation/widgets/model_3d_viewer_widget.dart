@@ -8,11 +8,13 @@ import 'package:webview_flutter/webview_flutter.dart';
 class Model3DViewerWidget extends StatefulWidget {
   final String modelAsset;
   final void Function(String meshName) onMeshSelected;
+  final void Function(List<String> meshNames)? onMeshesLoaded;
 
   const Model3DViewerWidget({
     super.key,
     required this.modelAsset,
     required this.onMeshSelected,
+    this.onMeshesLoaded,
   });
 
   @override
@@ -22,6 +24,9 @@ class Model3DViewerWidget extends StatefulWidget {
 class Model3DViewerWidgetState extends State<Model3DViewerWidget> {
   WebViewController? _ctrl;
   bool _ready = false;
+  late Directory _webDir;
+  HttpServer? _server;
+  String? _serverOrigin;
 
   static const _htmlAssets = [
     'assets/viewer.html',
@@ -38,16 +43,44 @@ class Model3DViewerWidgetState extends State<Model3DViewerWidget> {
 
   Future<void> _setup() async {
     final appDir = await getApplicationDocumentsDirectory();
-    final webDir = Directory('${appDir.path}/model3d_web');
-    await webDir.create(recursive: true);
+    _webDir = Directory('${appDir.path}/model3d_web');
+    await _webDir.create(recursive: true);
 
     for (final asset in _htmlAssets) {
       final rel = asset.replaceFirst('assets/', '');
-      final dest = File('${webDir.path}/$rel');
+      final dest = File('${_webDir.path}/$rel');
       await dest.parent.create(recursive: true);
       final bytes = await rootBundle.load(asset);
       await dest.writeAsBytes(bytes.buffer.asUint8List());
     }
+    final modelName = widget.modelAsset.replaceFirst('assets/', '');
+    final modelDest = File('${_webDir.path}/$modelName');
+    await modelDest.parent.create(recursive: true);
+    final modelBytes = await rootBundle.load(widget.modelAsset);
+    await modelDest.writeAsBytes(modelBytes.buffer.asUint8List());
+
+    _server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    _serverOrigin = 'http://${_server!.address.address}:${_server!.port}';
+    _server!.listen((request) async {
+      final path = request.uri.path == '/' ? '/viewer.html' : request.uri.path;
+      final safePath = path.replaceAll('..', '');
+      final file = File('${_webDir.path}$safePath');
+      if (!await file.exists()) {
+        request.response.statusCode = HttpStatus.notFound;
+        await request.response.close();
+        return;
+      }
+      final ext = file.path.split('.').last.toLowerCase();
+      final contentType = switch (ext) {
+        'html' => ContentType.html,
+        'js' => ContentType('application', 'javascript', charset: 'utf-8'),
+        'glb' => ContentType('model', 'gltf-binary'),
+        _ => ContentType.binary,
+      };
+      request.response.headers.contentType = contentType;
+      await request.response.addStream(file.openRead());
+      await request.response.close();
+    });
 
     final ctrl = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
@@ -63,10 +96,21 @@ class Model3DViewerWidgetState extends State<Model3DViewerWidget> {
         'DebugLog',
         onMessageReceived: (m) => debugPrint('🔍 JS: ${m.message}'),
       )
+      ..addJavaScriptChannel(
+        'MeshesLoaded',
+        onMessageReceived: (m) {
+          try {
+            final decoded = jsonDecode(m.message);
+            if (decoded is! List) return;
+            final names = decoded.map((e) => e.toString()).toList();
+            widget.onMeshesLoaded?.call(names);
+          } catch (_) {}
+        },
+      )
       ..setNavigationDelegate(NavigationDelegate(
         onPageFinished: (_) => _injectGlb(),
       ))
-      ..loadFile('${webDir.path}/viewer.html');
+      ..loadRequest(Uri.parse('$_serverOrigin/viewer.html'));
 
     if (mounted) {
       setState(() {
@@ -77,25 +121,30 @@ class Model3DViewerWidgetState extends State<Model3DViewerWidget> {
   }
 
   Future<void> _injectGlb() async {
-    await Future.delayed(const Duration(milliseconds: 800));
+    await Future.delayed(const Duration(milliseconds: 250));
 
     final exists = await _ctrl?.runJavaScriptReturningResult(
-      'typeof window.loadGLBFromBase64 === "function"',
+      'typeof window.loadGLBFromUrl === "function"',
     );
 
     if (exists.toString() != 'true') {
-      debugPrint('⚠️ loadGLBFromBase64 not ready yet, retrying...');
+      debugPrint('⚠️ loadGLBFromUrl not ready yet, retrying...');
       await Future.delayed(const Duration(milliseconds: 500));
     }
 
     try {
-      final bytes = await rootBundle.load(widget.modelAsset);
-      final b64 = base64Encode(bytes.buffer.asUint8List());
-      await _ctrl?.runJavaScript('window.loadGLBFromBase64("$b64");');
-      debugPrint('✅ GLB injected: ${widget.modelAsset}');
+      final modelName = widget.modelAsset.replaceFirst('assets/', '');
+      await _ctrl?.runJavaScript('window.loadGLBFromUrl("$modelName");');
+      debugPrint('✅ GLB requested via local HTTP: $modelName');
     } catch (e) {
       debugPrint('❌ inject error: $e');
     }
+  }
+
+  @override
+  void dispose() {
+    _server?.close(force: true);
+    super.dispose();
   }
 
   Future<void> focusOnZone(String meshName) async {

@@ -3,13 +3,14 @@ import 'package:flutter/services.dart';
 
 import 'injection_container.dart' as di;
 import 'features/stadium/presentation/pages/model_3d_page.dart';
+import 'features/stadium/presentation/pages/welcome_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await SystemChrome.setPreferredOrientations([
-    DeviceOrientation.landscapeLeft,
-    DeviceOrientation.landscapeRight,
+    // DeviceOrientation.landscapeLeft,
+    // DeviceOrientation.landscapeRight,
   ]);
 
   await di.init();
@@ -37,11 +38,35 @@ class ViewerApp extends StatelessWidget {
           ),
         ),
       ),
-      home: const Model3DPage(
-        title: 'Stadium Viewer',
-        modelAsset: 'assets/stadium.glb',
-        dataAsset: 'assets/stadium_zones.json',
-      ),
+      home: const _AppRoot(),
+    );
+  }
+}
+
+class _AppRoot extends StatefulWidget {
+  const _AppRoot();
+
+  @override
+  State<_AppRoot> createState() => _AppRootState();
+}
+
+class _AppRootState extends State<_AppRoot> {
+  bool _showWelcome = true;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        const Model3DPage(
+          title: 'Stadium Viewer',
+          modelAsset: 'assets/stadium.glb',
+          dataAsset: 'assets/stadium_zones.json',
+        ),
+        if (_showWelcome)
+          WelcomeScreen(
+            onStartExploring: () => setState(() => _showWelcome = false),
+          ),
+      ],
     );
   }
 }

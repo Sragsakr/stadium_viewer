@@ -10,21 +10,24 @@ import '../../domain/usecases/get_items.dart';
 import '../bloc/items_bloc.dart';
 import '../widgets/info_panel.dart';
 import '../widgets/model_3d_viewer_widget.dart';
+import 'welcome_screen.dart';
 
 class Model3DPage extends StatelessWidget {
   final String title;
   final String modelAsset;
-  final String dataAsset;
+  final String? dataAsset;
 
   const Model3DPage({
     super.key,
     required this.title,
     required this.modelAsset,
-    required this.dataAsset,
+    this.dataAsset,
   });
 
+  bool get _jsonModeEnabled => dataAsset != null && dataAsset!.isNotEmpty;
+
   ItemsBloc _createBloc() {
-    final ds = ItemsLocalDataSourceImpl(dataAssetPath: dataAsset);
+    final ds = ItemsLocalDataSourceImpl(dataAssetPath: dataAsset!);
     final repo = ItemsRepositoryImpl(localDataSource: ds);
     return ItemsBloc(
       getAllItems: GetAllItems(repo),
@@ -34,26 +37,28 @@ class Model3DPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => _createBloc(),
-      child: _Model3DScaffold(
-        title: title,
-        modelAsset: modelAsset,
-        dataAsset: dataAsset,
-      ),
+    final scaffold = _Model3DScaffold(
+      title: title,
+      modelAsset: modelAsset,
+      dataAsset: dataAsset,
+      jsonModeEnabled: _jsonModeEnabled,
     );
+    if (!_jsonModeEnabled) return scaffold;
+    return BlocProvider(create: (_) => _createBloc(), child: scaffold);
   }
 }
 
 class _Model3DScaffold extends StatefulWidget {
   final String title;
   final String modelAsset;
-  final String dataAsset;
+  final String? dataAsset;
+  final bool jsonModeEnabled;
 
   const _Model3DScaffold({
     required this.title,
     required this.modelAsset,
     required this.dataAsset,
+    required this.jsonModeEnabled,
   });
 
   @override
@@ -63,17 +68,33 @@ class _Model3DScaffold extends StatefulWidget {
 class _Model3DScaffoldState extends State<_Model3DScaffold> {
   final GlobalKey<Model3DViewerWidgetState> _viewerKey = GlobalKey<Model3DViewerWidgetState>();
   bool _showList = false;
+  // ignore: unused_field
   List<Map<String, String>> _zones = [];
+  List<String> _meshNames = [];
+  String? _selectedFallbackName;
+  late bool _jsonModeActive;
 
   @override
   void initState() {
     super.initState();
+    _jsonModeActive = widget.jsonModeEnabled;
     _loadZones();
   }
 
   Future<void> _loadZones() async {
+    if (!_jsonModeActive) {
+      _rebuildFallbackZones();
+      return;
+    }
+    final assetPath = widget.dataAsset;
+    if (assetPath == null || assetPath.isEmpty) {
+      if (!mounted) return;
+      setState(() => _jsonModeActive = false);
+      _rebuildFallbackZones();
+      return;
+    }
     try {
-      final str = await rootBundle.loadString(widget.dataAsset);
+      final str = await rootBundle.loadString(assetPath);
       final json = jsonDecode(str) as Map<String, dynamic>;
       final zones = json.entries.map((entry) {
         final value = entry.value as Map<String, dynamic>;
@@ -88,8 +109,48 @@ class _Model3DScaffoldState extends State<_Model3DScaffold> {
       setState(() => _zones = zones);
     } catch (_) {
       if (!mounted) return;
-      setState(() => _zones = const []);
+      setState(() {
+        _jsonModeActive = false;
+        _zones = const [];
+      });
+      _rebuildFallbackZones();
     }
+  }
+
+  void _onMeshesLoaded(List<String> names) {
+    if (!mounted) return;
+    setState(() => _meshNames = names.where((n) => n.trim().isNotEmpty).toList());
+    if (!_jsonModeActive) {
+      _rebuildFallbackZones();
+    }
+  }
+
+  void _rebuildFallbackZones() {
+    if (!mounted) return;
+    final zones = _meshNames
+        .map(
+          (name) => <String, String>{
+            'key': name,
+            'name': name,
+            'icon': '🏟️',
+          },
+        )
+        .toList();
+    setState(() => _zones = zones);
+  }
+
+  void _showWelcomeDialog() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => Dialog(
+        child: WelcomeScreen(
+          showClose: true,
+          actionLabel: 'Back',
+          onStartExploring: () => Navigator.of(ctx).pop(),
+        ),
+      ),
+    );
   }
 
   String _iconForType(String type) {
@@ -111,6 +172,37 @@ class _Model3DScaffoldState extends State<_Model3DScaffold> {
 
   @override
   Widget build(BuildContext context) {
+    if (!_jsonModeActive) {
+      return Scaffold(
+        backgroundColor: const Color(0xFF85807E),
+        body: Stack(
+          children: [
+            Model3DViewerWidget(
+              key: _viewerKey,
+              modelAsset: widget.modelAsset,
+              onMeshSelected: (meshName) {
+
+                setState(() => _selectedFallbackName = meshName);
+              },
+              onMeshesLoaded: _onMeshesLoaded,
+            ),
+            _TopBar(
+              title: widget.title,
+              showList: _showList,
+              onToggleList: () => setState(() => _showList = !_showList),
+              showZonesToggle: false,
+              onInfoTap: _showWelcomeDialog,
+            ),
+            // if (_selectedFallbackName != null)
+            //   _FallbackNamePanel(
+            //     name: _selectedFallbackName!,
+            //     onClose: () => setState(() => _selectedFallbackName = null),
+            //   ),
+            // if (_selectedFallbackName == null) const _HintLabel(),
+          ],
+        ),
+      );
+    }
     return Scaffold(
       backgroundColor: const Color(0xFF0A0A14),
       body: BlocConsumer<ItemsBloc, ItemsState>(
@@ -125,12 +217,12 @@ class _Model3DScaffoldState extends State<_Model3DScaffold> {
         },
         listener: (context, state) {
           if (state is ItemsReady && state.lastNotFoundKey != null) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('لا توجد بيانات للجزء: ${state.lastNotFoundKey}'),
-                duration: const Duration(seconds: 2),
-              ),
-            );
+            // ScaffoldMessenger.of(context).showSnackBar(
+            //   SnackBar(
+                //     content: Text('No data for zone: ${state.lastNotFoundKey}'),
+            //     duration: const Duration(seconds: 2),
+            //   ),
+            // );
             context.read<ItemsBloc>().add(const ItemsNotFoundAck());
           }
         },
@@ -147,19 +239,14 @@ class _Model3DScaffoldState extends State<_Model3DScaffold> {
                     onMeshSelected: (meshName) {
                       context.read<ItemsBloc>().add(ItemTapped(meshName));
                     },
+                    onMeshesLoaded: _onMeshesLoaded,
                   ),
                   _TopBar(
                     title: widget.title,
                     showList: _showList,
                     onToggleList: () => setState(() => _showList = !_showList),
-                  ),
-                  _ZonesPanel(
-                    showList: _showList,
-                    zones: _zones,
-                    onSelect: (zoneKey) {
-                      _viewerKey.currentState?.focusOnZone(zoneKey);
-                      setState(() => _showList = false);
-                    },
+                    showZonesToggle: false,
+                    onInfoTap: _showWelcomeDialog,
                   ),
                   if (selectedItem != null)
                     InfoPanel(
@@ -182,11 +269,15 @@ class _TopBar extends StatelessWidget {
   final String title;
   final bool showList;
   final VoidCallback onToggleList;
+  final bool showZonesToggle;
+  final VoidCallback? onInfoTap;
 
   const _TopBar({
     required this.title,
     required this.showList,
     required this.onToggleList,
+    this.showZonesToggle = true,
+    this.onInfoTap,
   });
 
   @override
@@ -220,15 +311,22 @@ class _TopBar extends StatelessWidget {
               ),
             ),
             const Spacer(),
-            FloatingActionButton.small(
-              heroTag: 'zones_toggle',
-              backgroundColor: Colors.black87,
-              onPressed: onToggleList,
-              child: Icon(
-                showList ? Icons.close : Icons.list,
-                color: Colors.white,
+            if (onInfoTap != null)
+              IconButton(
+                icon: const Icon(Icons.info_outline_rounded, color: Colors.white70),
+                onPressed: onInfoTap,
+                tooltip: 'Stadium Info',
               ),
-            ),
+            if (showZonesToggle)
+              FloatingActionButton.small(
+                heroTag: 'zones_toggle',
+                backgroundColor: Colors.black87,
+                onPressed: onToggleList,
+                child: Icon(
+                  showList ? Icons.close : Icons.list,
+                  color: Colors.white,
+                ),
+              ),
           ],
         ),
       ),
@@ -236,6 +334,7 @@ class _TopBar extends StatelessWidget {
   }
 }
 
+// ignore: unused_element
 class _ZonesPanel extends StatelessWidget {
   final bool showList;
   final List<Map<String, String>> zones;
@@ -271,7 +370,7 @@ class _ZonesPanel extends StatelessWidget {
                 border: Border(bottom: BorderSide(color: Colors.white12)),
               ),
               child: const Text(
-                '🏟️ مناطق الاستاد',
+                '🏟️ Stadium Zones',
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 14,
@@ -326,7 +425,7 @@ class _HintLabel extends StatelessWidget {
               Icon(Icons.touch_app_rounded, color: Colors.white70, size: 16),
               SizedBox(width: 6),
               Text(
-                'اضغط على أي جزء لعرض التفاصيل',
+                'Tap any part for details',
                 style: TextStyle(color: Colors.white70, fontSize: 13),
               ),
             ],
@@ -349,7 +448,7 @@ class _LoadingView extends StatelessWidget {
           CircularProgressIndicator(color: Colors.white),
           SizedBox(height: 16),
           Text(
-            'جارٍ تحميل النموذج...',
+            'Loading model...',
             style: TextStyle(color: Colors.white70),
           ),
         ],
@@ -374,9 +473,56 @@ class _ErrorView extends StatelessWidget {
           const SizedBox(height: 16),
           ElevatedButton(
             onPressed: () => context.read<ItemsBloc>().add(const ItemsLoaded()),
-            child: const Text('إعادة المحاولة'),
+            child: const Text('Retry'),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _FallbackNamePanel extends StatelessWidget {
+  final String name;
+  final VoidCallback onClose;
+
+  const _FallbackNamePanel({
+    required this.name,
+    required this.onClose,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned(
+      left: 16,
+      right: 16,
+      bottom: 16,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.black.withValues(alpha: 0.8),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.white12),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.info_outline, color: Colors.white70),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                name,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            IconButton(
+              onPressed: onClose,
+              icon: const Icon(Icons.close, color: Colors.white70),
+            ),
+          ],
+        ),
       ),
     );
   }

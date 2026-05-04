@@ -1,107 +1,135 @@
 {
   "field": {
-    "name_ar": "أرضية الملعب",
+    "name_ar": "Field",
     "capacity": 0,
     "type": "field"
   },
   "stand_north": {
-    "name_ar": "المدرج الشمالي",
+    "name_ar": "North Stand",
     "capacity": 15000,
     "type": "stand"
   },
   "stand_south": {
-    "name_ar": "المدرج الجنوبي",
+    "name_ar": "South Stand",
     "capacity": 15000,
     "type": "stand"
   },
   "stand_east": {
-    "name_ar": "المدرج الشرقي",
+    "name_ar": "East Stand",
     "capacity": 10000,
     "type": "stand"
   },
   "stand_west": {
-    "name_ar": "المدرج الغربي",
+    "name_ar": "West Stand",
     "capacity": 10000,
     "type": "stand"
   },
   "zone_vip_east": {
-    "name_ar": "VIP الشرق",
+    "name_ar": "VIP East",
     "capacity": 2400,
     "type": "vip"
   },
   "zone_vip_west": {
-    "name_ar": "VIP الغرب",
+    "name_ar": "VIP West",
     "capacity": 2400,
     "type": "vip"
   },
   "zone_corporate_north": {
-    "name_ar": "كورب الشمال",
+    "name_ar": "Corporate North",
     "capacity": 1200,
     "type": "corporate"
   },
   "zone_corporate_south": {
-    "name_ar": "كورب الجنوب",
+    "name_ar": "Corporate South",
     "capacity": 1200,
     "type": "corporate"
   },
   "roof_north": {
-    "name_ar": "سقف شمال",
+    "name_ar": "North Roof",
     "capacity": 0,
     "type": "structure"
   },
   "roof_south": {
-    "name_ar": "سقف جنوب",
+    "name_ar": "South Roof",
     "capacity": 0,
     "type": "structure"
   },
   "roof_east": {
-    "name_ar": "سقف شرق",
+    "name_ar": "East Roof",
     "capacity": 0,
     "type": "structure"
   },
   "roof_west": {
-    "name_ar": "سقف غرب",
+    "name_ar": "West Roof",
     "capacity": 0,
     "type": "structure"
   },
   "scoreboard_north": {
-    "name_ar": "شاشة شمال",
+    "name_ar": "North Screen",
     "capacity": 0,
     "type": "screen"
   },
   "scoreboard_south": {
-    "name_ar": "شاشة جنوب",
+    "name_ar": "South Screen",
     "capacity": 0,
     "type": "screen"
   },
   "parking_east": {
-    "name_ar": "موقف شرقي",
+    "name_ar": "East Parking",
     "capacity": 500,
     "type": "parking"
   },
   "parking_west": {
-    "name_ar": "موقف غربي",
+    "name_ar": "West Parking",
     "capacity": 500,
     "type": "parking"
   },
   "entrance_north": {
-    "name_ar": "مدخل شمالي",
+    "name_ar": "North Entrance",
     "capacity": 0,
     "type": "entrance"
   },
   "entrance_south": {
-    "name_ar": "مدخل جنوبي",
+    "name_ar": "South Entrance",
     "capacity": 0,
     "type": "entrance"
   },
   "entrance_east": {
-    "name_ar": "مدخل شرقي",
+    "name_ar": "East Entrance",
     "capacity": 0,
     "type": "entrance"
   },
   "entrance_west": {
-    "name_ar": "مدخل غربي",
+    "name_ar": "West Entrance",
     "capacity": 0,
     "type": "entrance"
+  },
+  "Screen_1": {
+    "name_ar": "Information Display 1",
+    "name_en": "Information Display 1",
+    "title": "Capacity & Key Matches",
+    "image_asset": "images/screen_1.jpg",
+    "capacity": 88000,
+    "description": "Lusail Stadium holds over 88,000 spectators, making it the largest stadium in Qatar and the region. It hosted the 2022 FIFA World Cup Final between Argentina and France on December 18, 2022, widely regarded as one of the greatest finals in tournament history.",
+    "type": "screen",
+    "selectable": true
+  },
+  "Screen_2": {
+    "name_ar": "Information Display 2",
+    "name_en": "Information Display 2",
+    "title": "Design & Sustainability",
+    "image_asset": "images/screen_2.jpg",
+    "description": "The striking golden exterior is inspired by traditional Arab and Islamic bowls and the interplay of light and shadow found in a fanar lantern. The stadium features sustainable solar-powered cooling technology and a special roof material that balances shade and sunlight to minimize energy consumption.",
+    "type": "screen",
+    "selectable": true
+  },
+  "Screen_3": {
+    "name_ar": "Information Display 3",
+    "name_en": "Information Display 3",
+    "title": "Location & Construction",
+    "image_asset": "images/screen_3.jpg",
+    "description": "Lusail Stadium is located approximately 15 km north of Doha, in the heart of Lusail City. Designed by Foster + Partners and Arup, construction took place between 2017 and 2021, creating a world-class architectural and sporting landmark.",
+    "type": "screen",
+    "selectable": true
   }
 }

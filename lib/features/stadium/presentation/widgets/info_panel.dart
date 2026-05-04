@@ -17,7 +17,7 @@ class InfoPanel extends StatelessWidget {
   static const _numberKeys = ['capacity', 'count', 'area_m2', 'width_cm'];
   static const _bodyKeys = ['description'];
   static const _chipListKeys = ['facilities', 'features', 'tags', 'appliances'];
-  static const _imageKeys = ['image_url'];
+  static const _imageKeys = ['image_url', 'image_asset'];
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +25,8 @@ class InfoPanel extends StatelessWidget {
     final numbers = _collectNumbers();
     final description = _firstString(_bodyKeys);
     final chipLists = _collectChipLists();
-    final imageUrl = _firstString(_imageKeys);
+    final imageAsset = data['image_asset'] as String?;
+    final imageUrl = data['image_url'] as String?;
     final extraRows = _remainingFields();
 
     return Align(
@@ -36,7 +37,7 @@ class InfoPanel extends StatelessWidget {
         curve: Curves.easeOutCubic,
         child: Container(
           margin: const EdgeInsets.all(16),
-          constraints: const BoxConstraints(maxHeight: 420),
+          constraints:   BoxConstraints(maxHeight:MediaQuery.sizeOf(context).height * .7 ),
           decoration: BoxDecoration(
             color: Theme.of(context).colorScheme.surface,
             borderRadius: BorderRadius.circular(20),
@@ -55,7 +56,8 @@ class InfoPanel extends StatelessWidget {
                 _buildHandle(),
                 _buildHeader(context, header),
                 const Divider(height: 1, indent: 20, endIndent: 20),
-                if (imageUrl != null) _buildImage(context, imageUrl),
+                if (imageAsset != null) _buildAssetImage(context, imageAsset),
+                if (imageUrl != null) _buildNetworkImage(context, imageUrl),
                 if (numbers.isNotEmpty) _buildNumberBadges(context, numbers),
                 if (chipLists.isNotEmpty) _buildChipsSection(context, chipLists),
                 if (description != null) _buildDescription(context, description),
@@ -187,7 +189,26 @@ class InfoPanel extends StatelessWidget {
         ),
       );
 
-  Widget _buildImage(BuildContext context, String url) => Padding(
+  Widget _buildAssetImage(BuildContext context, String path) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: AspectRatio(
+            aspectRatio: 9/10,
+            child: Image.asset(
+              'assets/$path',
+              fit: BoxFit.contain,
+              errorBuilder: (_, __, ___) => Container(
+                color: Colors.grey.shade800,
+                alignment: Alignment.center,
+                child: const Icon(Icons.broken_image_outlined, color: Colors.white54),
+              ),
+            ),
+          ),
+        ),
+      );
+
+  Widget _buildNetworkImage(BuildContext context, String url) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(12),
@@ -316,14 +337,14 @@ class InfoPanel extends StatelessWidget {
       };
 
   String _labelForKey(String key) => switch (key) {
-        'capacity' => 'السعة',
-        'area_m2' => 'المساحة (م²)',
-        'count' => 'العدد',
-        'width_cm' => 'العرض (سم)',
-        'facilities' => 'المرافق',
-        'features' => 'المميزات',
-        'tags' => 'الوسوم',
-        'appliances' => 'الأجهزة',
+        'capacity' => 'Capacity',
+        'area_m2' => 'Area (m²)',
+        'count' => 'Count',
+        'width_cm' => 'Width (cm)',
+        'facilities' => 'Facilities',
+        'features' => 'Features',
+        'tags' => 'Tags',
+        'appliances' => 'Appliances',
         _ => key,
       };
 

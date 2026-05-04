@@ -38,7 +38,9 @@ flutter:
   assets:
     - assets/viewer.html
     - assets/stadium_demo.glb
+    - assets/stadium.glb
     - assets/stadium_zones.json
     - assets/three/three.min.js
     - assets/three/GLTFLoader.js
     - assets/three/OrbitControls.js
+    - assets/images/
