@@ -3,7 +3,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:webview_flutter/webview_flutter.dart';
+
+import '../../../../core/webview/platform_webview_controller.dart';
+import '../../../../core/webview/webview_factory.dart';
 
 class Model3DViewerWidget extends StatefulWidget {
   final String modelAsset;
@@ -22,7 +24,7 @@ class Model3DViewerWidget extends StatefulWidget {
 }
 
 class Model3DViewerWidgetState extends State<Model3DViewerWidget> {
-  WebViewController? _ctrl;
+  PlatformWebViewController? _ctrl;
   bool _ready = false;
   late Directory _webDir;
   HttpServer? _server;
@@ -82,35 +84,33 @@ class Model3DViewerWidgetState extends State<Model3DViewerWidget> {
       await request.response.close();
     });
 
-    final ctrl = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setBackgroundColor(const Color(0xFF0A0A14))
-      ..addJavaScriptChannel(
-        'MeshTapped',
-        onMessageReceived: (m) {
-          final name = m.message.trim();
-          if (name.isNotEmpty) widget.onMeshSelected(name);
-        },
-      )
-      ..addJavaScriptChannel(
-        'DebugLog',
-        onMessageReceived: (m) => debugPrint('🔍 JS: ${m.message}'),
-      )
-      ..addJavaScriptChannel(
-        'MeshesLoaded',
-        onMessageReceived: (m) {
-          try {
-            final decoded = jsonDecode(m.message);
-            if (decoded is! List) return;
-            final names = decoded.map((e) => e.toString()).toList();
-            widget.onMeshesLoaded?.call(names);
-          } catch (_) {}
-        },
-      )
-      ..setNavigationDelegate(NavigationDelegate(
-        onPageFinished: (_) => _injectGlb(),
-      ))
-      ..loadRequest(Uri.parse('$_serverOrigin/viewer.html'));
+    final ctrl = WebViewFactory.create();
+    await ctrl.initialize();
+    ctrl.setBackgroundColor(const Color(0xFF0A0A14));
+    ctrl.addJavaScriptChannel(
+      'MeshTapped',
+      (message) {
+        final name = message.trim();
+        if (name.isNotEmpty) widget.onMeshSelected(name);
+      },
+    );
+    ctrl.addJavaScriptChannel(
+      'DebugLog',
+      (message) => debugPrint('🔍 JS: $message'),
+    );
+    ctrl.addJavaScriptChannel(
+      'MeshesLoaded',
+      (message) {
+        try {
+          final decoded = jsonDecode(message);
+          if (decoded is! List) return;
+          final names = decoded.map((e) => e.toString()).toList();
+          widget.onMeshesLoaded?.call(names);
+        } catch (_) {}
+      },
+    );
+    ctrl.setOnPageFinished(() => _injectGlb());
+    await ctrl.loadUrl('$_serverOrigin/viewer.html');
 
     if (mounted) {
       setState(() {
@@ -143,6 +143,7 @@ class Model3DViewerWidgetState extends State<Model3DViewerWidget> {
 
   @override
   void dispose() {
+    _ctrl?.dispose();
     _server?.close(force: true);
     super.dispose();
   }
@@ -165,6 +166,6 @@ class Model3DViewerWidgetState extends State<Model3DViewerWidget> {
         ),
       );
     }
-    return WebViewWidget(controller: _ctrl!);
+    return _ctrl!.buildWidget();
   }
 }
